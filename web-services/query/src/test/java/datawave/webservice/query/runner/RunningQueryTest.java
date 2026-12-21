@@ -180,7 +180,7 @@ public class RunningQueryTest {
         DatawaveUser user = new DatawaveUser(userDN, UserType.USER, null, null, null, 0L);
         DatawavePrincipal principal = new DatawavePrincipal(Collections.singletonList(user));
         ExecutorService executor = Executors.newSingleThreadExecutor();
-        try (AccumuloClient client = new InMemoryAccumuloClient("root", new InMemoryInstance("worker failure test"))) {
+        try (AccumuloClient client = new InMemoryAccumuloClient("root", new InMemoryAccumulo("worker failure test"))) {
             RunningQuery query = new RunningQuery(null, client, connectionPriority, workerLogic, settings, methodAuths, principal, null, null,
                             new QueryMetricFactoryImpl());
             query.setExecutor(executor);
@@ -247,7 +247,7 @@ public class RunningQueryTest {
         });
 
         ExecutorService executor = Executors.newSingleThreadExecutor();
-        try (AccumuloClient client = new InMemoryAccumuloClient("root", new InMemoryInstance("worker next failure test"))) {
+        try (AccumuloClient client = new InMemoryAccumuloClient("root", new InMemoryAccumulo("worker next failure test"))) {
             RunningQuery query = createAsyncQuery(client, executor, iterator);
             ResultsPage<?> firstPage = query.next();
             assertEquals(ResultsPage.Status.PARTIAL, firstPage.getStatus());
@@ -301,7 +301,7 @@ public class RunningQueryTest {
         };
 
         ExecutorService executor = Executors.newSingleThreadExecutor();
-        try (AccumuloClient client = new InMemoryAccumuloClient("root", new InMemoryInstance("composite next failure test"))) {
+        try (AccumuloClient client = new InMemoryAccumuloClient("root", new InMemoryAccumulo("composite next failure test"))) {
             RunningQuery query = createAsyncQuery(client, executor, iterator);
             ResultsPage<?> firstPage = query.next();
             assertEquals(ResultsPage.Status.PARTIAL, firstPage.getStatus());
@@ -350,7 +350,7 @@ public class RunningQueryTest {
         };
 
         ExecutorService executor = Executors.newSingleThreadExecutor();
-        try (AccumuloClient client = new InMemoryAccumuloClient("root", new InMemoryInstance("worker failure during wait"))) {
+        try (AccumuloClient client = new InMemoryAccumuloClient("root", new InMemoryAccumulo("worker failure during wait"))) {
             RunningQuery query = createAsyncQuery(client, executor, iterator, timing);
             assertEquals(ResultsPage.Status.PARTIAL, query.next().getStatus());
             assertTrue(readingSecondResult.await(5, TimeUnit.SECONDS));
@@ -400,7 +400,7 @@ public class RunningQueryTest {
         };
 
         ExecutorService executor = Executors.newSingleThreadExecutor();
-        try (AccumuloClient client = new InMemoryAccumuloClient("root", new InMemoryInstance("recorded failure at wait deadline"))) {
+        try (AccumuloClient client = new InMemoryAccumuloClient("root", new InMemoryAccumulo("recorded failure at wait deadline"))) {
             RunningQuery query = createAsyncQuery(client, executor, iterator, timing);
             assertEquals(ResultsPage.Status.PARTIAL, query.next().getStatus());
             releaseRead.countDown();
@@ -434,7 +434,7 @@ public class RunningQueryTest {
         TransformIterator<DefaultEvent,DefaultEvent> iterator = new TransformIterator<>(input, event -> event);
 
         ExecutorService executor = Executors.newSingleThreadExecutor();
-        try (AccumuloClient client = new InMemoryAccumuloClient("root", new InMemoryInstance("worker failure with queued result"))) {
+        try (AccumuloClient client = new InMemoryAccumuloClient("root", new InMemoryAccumulo("worker failure with queued result"))) {
             RunningQuery query = createAsyncQuery(client, executor, iterator);
             assertEquals(ResultsPage.Status.PARTIAL, query.next().getStatus());
             releaseWorker.countDown();
