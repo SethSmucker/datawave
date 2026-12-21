@@ -5,7 +5,6 @@ import static datawave.annotation.test.v1.AnnotationAssertions.assertAnnotations
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.Collection;
@@ -38,7 +37,6 @@ import org.springframework.test.context.junit.jupiter.SpringExtension;
 
 import datawave.accumulo.inmemory.InMemoryAccumulo;
 import datawave.accumulo.inmemory.InMemoryAccumuloClient;
-import datawave.annotation.data.AnnotationUpdateException;
 import datawave.annotation.data.v1.AccumuloAnnotationSerializer;
 import datawave.annotation.data.v1.AccumuloAnnotationSourceSerializer;
 import datawave.annotation.data.v1.AnnotationDataAccess;
@@ -254,8 +252,16 @@ public class AccumuloAnnotationWriterTest {
             Annotation partialAnnotation = AnnotationTestDataUtil.generateTestAnnotation();
             Annotation update = AnnotationUtils.injectUpdateReference(partialAnnotation, "nonexistentAnnotationId");
 
-            assertThrows(AnnotationUpdateException.class, () -> accumuloAnnotationWriter.write(update),
-                            "expected an update referencing a nonexistent target annotation id to fail");
+            // a missing target is logged, and the update is still saved with its reference (#4324).
+            Optional<Annotation> updateResult = accumuloAnnotationWriter.write(update);
+            assertFalse(updateResult.isEmpty(), "expected an update referencing a nonexistent target annotation id to be saved");
+            Annotation writtenUpdate = updateResult.get();
+            assertEquals("nonexistentAnnotationId", writtenUpdate.getMetadataMap().get(AnnotationUtils.UPDATE_REFERENCE));
+
+            Optional<Annotation> observedUpdate = accumuloAnnotationWriter.getDataAccess().getAnnotation(writtenUpdate.getShard(), writtenUpdate.getDataType(),
+                            writtenUpdate.getUid(), writtenUpdate.getAnnotationId());
+            assertFalse(observedUpdate.isEmpty(), "expected the update annotation to be retrievable from the store");
+            assertAnnotationsEqual(writtenUpdate, observedUpdate.get());
         } finally {
             accumuloConnectionFactory.returnClient(accumuloClient);
         }
