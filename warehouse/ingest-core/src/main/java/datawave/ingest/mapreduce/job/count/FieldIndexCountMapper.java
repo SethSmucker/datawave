@@ -149,7 +149,7 @@ public class FieldIndexCountMapper extends Mapper<NullWritable,KeyExtent,Text,By
                 Path path = file.getKey().getPath();
                 FileSKVIterator reader;
                 try {
-                    reader = FileOperations.getInstance().newReaderBuilder().forFile(path.toString(), path.getFileSystem(conf), conf, crypto)
+                    reader = FileOperations.getInstance().newReaderBuilder().forFile(file.getKey(), path.getFileSystem(conf), conf, crypto)
                                     .withTableConfiguration(DefaultConfiguration.getInstance()).build();
                 } catch (FileNotFoundException e) {
                     // All files must open before emitting any events. The entire range can still be retried.

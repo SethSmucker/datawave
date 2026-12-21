@@ -7,6 +7,7 @@ import java.util.Map;
 
 import org.apache.accumulo.core.client.Scanner;
 import org.apache.accumulo.core.clientImpl.ClientServiceEnvironmentImpl;
+import org.apache.accumulo.core.conf.AccumuloConfiguration;
 import org.apache.accumulo.core.conf.ConfigurationCopy;
 import org.apache.accumulo.core.conf.DefaultConfiguration;
 import org.apache.accumulo.core.conf.Property;
@@ -42,12 +43,12 @@ final class TableScanIterators {
         });
         Map<String,Map<String,String>> options = new HashMap<>();
         for (IterInfo iterator : IteratorConfigUtil.parseIterConf(IteratorScope.scan, List.of(), options, new ConfigurationCopy(properties))) {
-            String prefix = Property.TABLE_ITERATOR_SCAN_PREFIX.getKey() + iterator.iterName + ".opt.";
-            String clock = scanTimeOption(iterator.className);
+            String prefix = Property.TABLE_ITERATOR_SCAN_PREFIX.getKey() + iterator.getIterName() + ".opt.";
+            String clock = scanTimeOption(iterator.getClassName());
             if (clock != null) {
                 properties.putIfAbsent(prefix + clock, Long.toString(scanStart));
             }
-            if (iterator.className.equals(ConfigurableAgeOffFilter.class.getName())) {
+            if (iterator.getClassName().equals(ConfigurableAgeOffFilter.class.getName())) {
                 String xml = properties.get(prefix + AgeOffConfigParams.FILTER_CONFIG);
                 if (xml != null) {
                     Path path = new Path(xml);
@@ -63,9 +64,9 @@ final class TableScanIterators {
     static void setScanTime(Scanner scanner, ConfigurationCopy table) {
         Map<String,Map<String,String>> options = new HashMap<>();
         for (IterInfo iterator : IteratorConfigUtil.parseIterConf(IteratorScope.scan, List.of(), options, table)) {
-            String clock = scanTimeOption(iterator.className);
+            String clock = scanTimeOption(iterator.getClassName());
             if (clock != null) {
-                scanner.updateScanIteratorOption(iterator.iterName, clock, options.get(iterator.iterName).get(clock));
+                scanner.updateScanIteratorOption(iterator.getIterName(), clock, options.get(iterator.getIterName()).get(clock));
             }
         }
     }
@@ -78,8 +79,15 @@ final class TableScanIterators {
     }
 
     static IteratorBuilder build(ConfigurationCopy table, TableId id, String name, Authorizations auths) {
+        IteratorEnvironment env = new ClientIteratorEnvironment.Builder().withScope(IteratorScope.scan).withTableId(id).withAuthorizations(auths)
+                        .withEnvironment(services(table, id, name)).build();
+        return IteratorConfigUtil.loadIterConf(IteratorScope.scan, List.of(), Map.of(), table).env(env).build();
+    }
+
+    /** Serve the snapshotted table configuration to iterators that read it through their plugin environment. */
+    static ClientServiceEnvironmentImpl services(AccumuloConfiguration table, TableId id, String name) {
         ConfigurationImpl tableConfig = new ConfigurationImpl(table);
-        ClientServiceEnvironmentImpl services = new ClientServiceEnvironmentImpl(null) {
+        return new ClientServiceEnvironmentImpl(null) {
             @Override
             public Configuration getConfiguration() {
                 return new ConfigurationImpl(DefaultConfiguration.getInstance());
@@ -101,9 +109,6 @@ final class TableScanIterators {
                 return name;
             }
         };
-        IteratorEnvironment env = new ClientIteratorEnvironment.Builder().withScope(IteratorScope.scan).withTableId(id).withAuthorizations(auths)
-                        .withEnvironment(services).build();
-        return IteratorConfigUtil.loadIterConf(IteratorScope.scan, List.of(), Map.of(), table).env(env).build();
     }
 
     private TableScanIterators() {}

@@ -198,7 +198,8 @@ class FieldIndexCountJobTest {
     @Test
     void publishesDistinctPersistedEventsOnce() throws Exception {
         MiniAccumuloConfig config = new MiniAccumuloConfig(temp.resolve("accumulo").toFile(), "test");
-        config.setNumTservers(1);
+        // TODO: Fix MiniAccumuloCluster first.
+        // config.setNumTservers(1);
         MiniAccumuloCluster cluster = new MiniAccumuloCluster(config);
         cluster.start();
         try {
@@ -358,13 +359,9 @@ class FieldIndexCountJobTest {
         committer.commitJob(job);
         assertFalse(FieldIndexCountOutputFormat.reserve(job));
         assertFalse(FieldIndexCountJob.published(client, "commitCounts", "observation", Authorizations.EMPTY));
-        // The default DataWave loader uses the V1 import API. Other scenarios exercise V2 with the generated plan.
+        // Accumulo 4 has only the V2 import API. Import without a plan here; other scenarios exercise V2 with the generated plan.
         Path directory = Path.of(bundle.toUri());
-        Path failures = Files.createDirectory(directory.resolve("failures"));
-        client.tableOperations().importDirectory("commitCounts", directory.resolve("mapFiles/commitCounts").toString(), failures.toString(), false);
-        try (var files = Files.list(failures)) {
-            assertEquals(0, files.count());
-        }
+        client.tableOperations().importDirectory(directory.resolve("mapFiles/commitCounts").toString()).to("commitCounts").tableTime(false).load();
         FileUtils.deleteDirectory(directory.toFile());
         committer.commitJob(job);
         assertFalse(Files.exists(Path.of(bundle.toUri())));

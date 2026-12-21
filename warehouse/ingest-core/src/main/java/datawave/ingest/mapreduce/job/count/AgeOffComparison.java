@@ -12,8 +12,10 @@ import java.util.Properties;
 import java.util.Set;
 import java.util.TreeMap;
 
+import org.apache.accumulo.core.client.PluginEnvironment;
 import org.apache.accumulo.core.conf.AccumuloConfiguration;
 import org.apache.accumulo.core.data.Key;
+import org.apache.accumulo.core.data.TableId;
 import org.apache.accumulo.core.data.Value;
 import org.apache.accumulo.core.iterators.IteratorEnvironment;
 import org.apache.accumulo.core.iterators.IteratorUtil.IteratorScope;
@@ -74,10 +76,17 @@ class AgeOffComparison {
     }
 
     AgeOffComparison(Configuration conf, SortedKeyValueIterator<Key,Value> entries, AccumuloConfiguration table) throws IOException {
+        TableId id = TableId.of(conf.get(TableScanIterators.TABLE_ID));
+        PluginEnvironment services = TableScanIterators.services(table, id, conf.get(TableScanIterators.TABLE_NAME));
         IteratorEnvironment env = new BulkIteratorEnvironment(IteratorScope.majc) {
             @Override
-            public AccumuloConfiguration getConfig() {
-                return table;
+            public PluginEnvironment getPluginEnv() {
+                return services;
+            }
+
+            @Override
+            public TableId getTableId() {
+                return id;
             }
 
             @Override
