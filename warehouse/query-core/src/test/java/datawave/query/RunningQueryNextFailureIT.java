@@ -77,7 +77,8 @@ class RunningQueryNextFailureIT {
     @BeforeAll
     static void startCluster() throws Exception {
         MiniAccumuloConfig config = new MiniAccumuloConfig(clusterDir.toFile(), PASSWORD);
-        config.setNumTservers(1);
+        // TODO: Fix MiniAccumuloCluster first.
+        // config.setNumTservers(1);
         cluster = new MiniAccumuloCluster(config);
         cluster.start();
         client = cluster.createAccumuloClient("root", new PasswordToken(PASSWORD));
